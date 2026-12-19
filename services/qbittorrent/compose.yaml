@@ -1,0 +1,22 @@
+# Runs on the Plex VM as /opt/qbittorrent/compose.yaml
+# Web UI on port 8080, reachable from the LAN and the tailnet only.
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls494
+    container_name: qbittorrent
+    restart: unless-stopped
+    environment:
+      TZ: America/Sao_Paulo
+      PUID: "1000"
+      PGID: "1000"
+      WEBUI_PORT: "8080"
+    # No peer port: the connection is behind CGNAT, so nothing can reach it.
+    ports:
+      - "8080:8080"
+    volumes:
+      - /opt/qbittorrent/config:/config
+      - type: bind
+        source: /mnt/600GB/Torrents
+        target: /mnt/600GB/Torrents
+        bind:
+          create_host_path: false

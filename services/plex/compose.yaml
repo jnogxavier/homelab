@@ -1,0 +1,32 @@
+# Runs on the Plex VM as /opt/plex/compose.yaml
+services:
+  plex:
+    # Never go below the version that last wrote /opt/plex/config.
+    image: plexinc/pms-docker:1.43.6.11212-fa660d0cd
+    container_name: plex
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      TZ: America/Sao_Paulo
+      PLEX_UID: "1000"
+      PLEX_GID: "1000"
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - /opt/plex/config:/config
+      - /opt/plex/transcode:/transcode
+      # Both paths are the same folder: the libraries were created with the two.
+      # create_host_path: false refuses to start without the disk instead of
+      # showing Plex an empty library.
+      - type: bind
+        source: /mnt/600GB/Torrents
+        target: /mnt/600GB/Torrents
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/600GB/Torrents
+        target: /run/media/jnogxavier/EA121970121942CD/Torrents
+        read_only: true
+        bind:
+          create_host_path: false

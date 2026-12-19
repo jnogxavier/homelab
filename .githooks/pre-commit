@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# Also catch files added with git add -f, using only project ignore rules.
+ignored=$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)
+if [ -n "$ignored" ]; then
+    printf 'Remove ignored files from the Git index before committing:\n%s\n' "$ignored" >&2
+    exit 1
+fi
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo 'Install Gitleaks to scan staged changes. See README.md.' >&2
+    exit 1
+fi
+
+exec gitleaks git --pre-commit --staged --redact --verbose

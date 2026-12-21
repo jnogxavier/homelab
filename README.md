@@ -1,18 +1,17 @@
 # homelab
 
-Self-hosted infrastructure with Proxmox, Terraform, Ansible, Kubernetes and GitOps.
+Plex and qBittorrent share a Docker host in an Ubuntu VM on Proxmox. Public playback uses [plex-edge](https://github.com/jnogxavier/plex-edge) on Oracle Cloud. The GitHub workflows validate changes without connecting to the VM.
 
-I keep long-running services and disposable experiments in separate directories. This repository currently contains the project layout and secret checks. Provisioning and deployment are planned.
+- [Architecture and storage boundaries](docs/architecture.md)
+- [Decision record](docs/decisions/001-media.md)
+- [Roll out or revert a Compose change](docs/runbooks/media.md)
+- [Plex](services/plex/compose.yaml) · [qBittorrent](services/qbittorrent/compose.yaml)
 
-## Layout
+## Checks and maintenance
 
-| Directory | Scope |
-| --- | --- |
-| [infra/terraform](infra/terraform/) | Infrastructure provisioning |
-| [infra/ansible](infra/ansible/) | Guest configuration |
-| [services/plex](services/plex/) | Media service |
-| [services/observability](services/observability/) | Metrics, logs and alerts |
-| [lab/gitops](lab/gitops/) | Kubernetes experiments with Argo CD |
+Run `docker compose -f services/plex/compose.yaml config -q` and repeat for qBittorrent. CI checks every service Compose file, scans for secrets and reports Trivy findings. Ansible lint starts when YAML appears under `infra/ansible`. Terraform checks for OCI live in plex-edge. Local Terraform, observability and GitOps directories are placeholders.
+
+Enable Renovate for this repository to receive dependency PRs. The configuration alone does not install the app. Review changes manually, especially Plex database migrations. Keep overrides such as `QBIT_MEMORY` in the VM's private environment file.
 
 ## Before the first commit in a clone
 

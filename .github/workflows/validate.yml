@@ -1,0 +1,51 @@
+name: Validate services
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate Compose and list images
+        run: |
+          set -euo pipefail
+          for file in services/*/compose.yaml; do
+            docker compose -f "$file" config -q
+            docker compose -f "$file" config --images >> "$RUNNER_TEMP/images"
+          done
+      - name: Report configuration and image findings
+        run: |
+          set -euo pipefail
+          scanner=aquasec/trivy:0.77.0
+          cache="$RUNNER_TEMP/trivy"
+          mkdir -p "$cache"
+          docker run --rm -v "$PWD:/src:ro" "$scanner" config --severity HIGH,CRITICAL /src
+          sort -u "$RUNNER_TEMP/images" | while read -r image; do
+            docker run --rm -v "$cache:/root/.cache/trivy" "$scanner" image \
+              --image-src remote --scanners vuln --severity HIGH,CRITICAL -- "$image"
+          done
+  ansible:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint Ansible when playbooks exist
+        run: |
+          set -eu
+          if git ls-files 'infra/ansible/*.yml' 'infra/ansible/*.yaml' | grep -q .; then
+            cd infra/ansible
+            pipx run --spec ansible-lint==26.11.0 ansible-lint
+          else
+            echo "No Ansible YAML to lint yet."
+          fi
